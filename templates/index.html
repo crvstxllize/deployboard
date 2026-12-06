@@ -7,7 +7,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="{{ url_for('static', filename='task-mark.ico') }}" type="image/x-icon" sizes="16x16 32x32 64x64">
-  <title>Мои задачи · DevOps Task Manager</title>
+  <title>Мои задачи · DeployBoard</title>
   <script src="{{ url_for('static', filename='theme.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='release.js') }}" defer></script>
@@ -31,7 +31,7 @@
 <main class="frame workspace">
   <section class="release" id="release" aria-labelledby="release-heading">
     <div class="release-info">
-      <h1 id="release-heading">DevOps Task Manager</h1>
+      <h1 id="release-heading">DeployBoard</h1>
       <div class="release-meta">
         <a class="revision" href="{{ url_for('version') }}">{% if config.GIT_SHA %}<code>{{ config.GIT_SHA[:7] }}</code>{% else %}Локальная сборка{% endif %}</a>
         <a class="health" href="{{ url_for('health') }}" role="status">Проверка связи</a>
@@ -103,8 +103,8 @@
       <p class="progress-caption" data-summary="caption">Завершено {{ completed }} из {{ total }}</p>
     </section>
     <section class="project-panel" aria-labelledby="project-heading">
-      <div class="project-head"><h2 id="project-heading">О проекте</h2>
-        <a href="https://github.com/crvstxllize/Task-Manager/actions/workflows/docker-test.yml">GitHub Actions <span aria-hidden="true">↗</span></a></div>
+      <div class="project-head"><h2 id="project-heading">О DeployBoard</h2>
+        <a href="https://github.com/crvstxllize/deployboard/actions/workflows/docker-test.yml">GitHub Actions <span aria-hidden="true">↗</span></a></div>
       <ol class="pipeline" aria-label="Этапы тестового развёртывания">
         {% for title, tool in [('Качество кода','Ruff'),('Автотесты','pytest'),('Сборка образа','Docker'),('Тестовое развёртывание','Compose')] %}
         <li><code>{{ tool }}</code><span>{{ title }}</span></li>
@@ -113,7 +113,7 @@
     </section>
     <section class="deploy-panel" aria-labelledby="deploy-heading">
       <h2 id="deploy-heading">Развёртывание</h2>
-      <a class="panel-link" href="http://127.0.0.1:8000/">Открыть панель <span aria-hidden="true">↗</span></a>
+      <a class="panel-link" href="{{ config.PANEL_URL }}">Открыть панель <span aria-hidden="true">↗</span></a>
     </section>
   </div>
 </main>

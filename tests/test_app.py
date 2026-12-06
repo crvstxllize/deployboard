@@ -14,7 +14,7 @@ def read_tasks(app):
 def test_home(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "DevOps Task Manager" in response.text
+    assert "DeployBoard" in response.text
     assert 'data-stat="total">0<' in response.text
 
 
@@ -136,3 +136,14 @@ def test_invalid_csrf_rejected(client, app, csrf, token):
     response = client.post("/tasks", data={"title": "Не сохранять", "csrf_token": token})
     assert response.status_code == 400
     assert read_tasks(app) == []
+
+
+def test_metrics_count_real_requests(client):
+    client.get("/health")
+    client.get("/version")
+    client.get("/missing")
+    metrics = client.get("/metrics").text
+    assert 'deployboard_http_requests_total{status_class="2xx"} 1.0' in metrics
+    assert 'deployboard_http_requests_total{status_class="4xx"} 1.0' in metrics
+    assert "deployboard_http_duration_seconds_count 2.0" in metrics
+    assert client.get("/metrics").text == metrics

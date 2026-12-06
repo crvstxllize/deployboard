@@ -13,7 +13,7 @@ def run(**changes):
         "head_sha": SHA,
         "status": "completed",
         "conclusion": "success",
-        "head_repository": {"full_name": deploy.REPO},
+        "head_repository": {"id": deploy.REPO_ID},
         "run_number": 1,
         "run_attempt": 1,
     }
@@ -26,7 +26,7 @@ def run(**changes):
         {"event": "pull_request"},
         {"head_branch": "feature"},
         {"head_sha": "b" * 40},
-        {"head_repository": {"full_name": "fork/Task-Manager"}},
+        {"head_repository": {"id": 1}},
     ],
 )
 def test_other_runs_do_not_qualify(invalid):
@@ -101,6 +101,7 @@ def test_failed_compose_build_never_calls_up(tmp_path, monkeypatch):
         """
     )
     docker.chmod(0o755)
+    monkeypatch.setattr(deploy, "github", lambda _: {"clone_url": "test.git"})
     monkeypatch.setenv("PATH", str(tmp_path))
     monkeypatch.setattr(deploy, "checks", lambda sha: dict.fromkeys(deploy.WORKFLOWS, "успешно"))
     monkeypatch.setattr(deploy, "target", lambda: "existing")
@@ -109,3 +110,13 @@ def test_failed_compose_build_never_calls_up(tmp_path, monkeypatch):
         deploy.deploy(SHA, logs.append, logs.append)
     assert "build failed" in logs and " build web" in commands.read_text()
     assert " up " not in commands.read_text()
+
+
+def test_matching_live_revision_is_idle(tmp_path, monkeypatch):
+    monkeypatch.setattr(deploy, "head", lambda: SHA)
+    monkeypatch.setattr(deploy, "checks", lambda sha: dict.fromkeys(deploy.WORKFLOWS, "успешно"))
+    monkeypatch.setattr(deploy, "application", lambda: {"git_sha": SHA})
+    service = Service(tmp_path)
+    service.poll()
+    assert service.ci["message"] == "Обновлений нет"
+    assert not service.history()

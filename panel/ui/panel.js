@@ -8,6 +8,7 @@ async function refresh() {
   const ci = state.ci;
   byId("ci").textContent = [ci.message, ci.sha?.slice(0, 7), ci.updated && new Date(ci.updated).toLocaleTimeString()].filter(Boolean).join(" · ");
   byId("checks").textContent = Object.entries(ci.checks || {}).map(([name, result]) => (name === "ci.yml" ? "Flask CI-CD" : "Docker test deployment") + " — " + result).join("　");
+  if (state.preview) byId("deploy").disabled = true;
   if (state.manual_sha) byId("deploy").textContent = "Развернуть " + state.manual_sha.slice(0,7);
   selected ??= state.runs[0]?.id;
   const key = JSON.stringify([selected, state.runs]);

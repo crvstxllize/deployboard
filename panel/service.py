@@ -88,6 +88,8 @@ class Service:
                 installed = None
             if installed != sha:
                 self.enqueue(sha, "auto")
+            else:
+                self.ci = {**self.ci, "message": "Обновлений нет"}
 
     def execute_one(self):
         with self.connection() as db:

@@ -51,5 +51,5 @@ def build_archive(output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "dist" / "devops-task-manager.zip")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist" / "deployboard.zip")
     build_archive(parser.parse_args().output)

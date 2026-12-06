@@ -11,3 +11,12 @@
 !static/task-mark.svg
 !static/task-icon.png
 !static/task-mark.ico
+!panel/
+!panel/*.py
+!panel/ui/
+!panel/ui/*.html
+!panel/ui/*.css
+!panel/ui/*.js
+!panel/ui/*.png
+!panel/ui/*.svg
+!panel/ui/*.ico
