@@ -1,0 +1,146 @@
+{
+  "uid": "deployboard",
+  "title": "DeployBoard",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Доступность приложения",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{job=\"deployboard-health\"}",
+          "datasource": {
+            "uid": "prometheus",
+            "type": "prometheus"
+          },
+          "legendFormat": "Доступность приложения"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "description": "Blackbox проверяет /health, HTTP 200 и JSON со статусом ok. 1 — доступно, 0 — отказ."
+    },
+    {
+      "id": 2,
+      "title": "Запросы в секунду",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(deployboard_http_requests_total{job=\"deployboard\"}[1m]))",
+          "datasource": {
+            "uid": "prometheus",
+            "type": "prometheus"
+          },
+          "legendFormat": "Запросы в секунду"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "description": "Частота запросов к приложению за минуту. Проверки /health и /metrics исключены."
+    },
+    {
+      "id": 3,
+      "title": "Задержка p95",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(deployboard_http_duration_seconds_bucket{job=\"deployboard\"}[1m])))",
+          "datasource": {
+            "uid": "prometheus",
+            "type": "prometheus"
+          },
+          "legendFormat": "Задержка p95"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "description": "95-й перцентиль времени обработки запросов за минуту."
+    },
+    {
+      "id": 4,
+      "title": "Ошибки HTTP 4xx и 5xx в секунду",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status_class) (rate(deployboard_http_requests_total{job=\"deployboard\",status_class=~\"[45]xx\"}[1m]))",
+          "datasource": {
+            "uid": "prometheus",
+            "type": "prometheus"
+          },
+          "legendFormat": "{{status_class}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "description": "Частота ответов 4xx и 5xx за минуту, по классам."
+    }
+  ]
+}

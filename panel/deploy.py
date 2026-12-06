@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-REPO = "crvstxllize/Task-Manager"
+REPO_ID = 1425151982
 PROJECT = "devops-task-manager"
 VOLUME = PROJECT + "_sqlite-data"
 APP = "http://127.0.0.1:5000"
@@ -27,7 +27,8 @@ def github(path):
     headers = {"Accept": "application/vnd.github+json"}
     if token := os.getenv("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {token}"
-    return read_json(f"https://api.github.com/repos/{REPO}/{path}", headers)
+    base = f"https://api.github.com/repositories/{REPO_ID}"
+    return read_json(f"{base}/{path}" if path else base, headers)
 
 
 def valid_sha(sha):
@@ -48,7 +49,7 @@ def verdict(runs, sha):
         and run["event"] == "push"
         and run["head_branch"] == "main"
         and run["head_repository"]
-        and run["head_repository"]["full_name"] == REPO
+        and run["head_repository"]["id"] == REPO_ID
     ]
     if not eligible:
         return "ожидание"
@@ -70,10 +71,11 @@ def approved(states):
     return all(states.get(name) == "успешно" for name in WORKFLOWS)
 
 
-def application():
-    if read_json(APP + "/health", timeout=2) != {"status": "ok"}:
+def application(url=None):
+    url = url or APP
+    if read_json(url + "/health", timeout=2) != {"status": "ok"}:
         raise RuntimeError("Ошибка /health")
-    return read_json(APP + "/version", timeout=2)
+    return read_json(url + "/version", timeout=2)
 
 
 def output(*args):
@@ -141,7 +143,7 @@ def deploy(sha, stage, log):
             "--single-branch",
             "--branch",
             "main",
-            f"https://github.com/{REPO}.git",
+            github("")["clone_url"],
             ".",
         )
         run("git", "merge-base", "--is-ancestor", sha, "origin/main")

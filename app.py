@@ -1,11 +1,30 @@
-"""Небольшой Flask Task Manager: SQLite, HTML-формы и отдельная фабрика для тестов."""
+"""Небольшой DeployBoard: SQLite, HTML-формы и отдельная фабрика для тестов."""
 
 import os
 import secrets
 import sqlite3
 from pathlib import Path
+from time import perf_counter
 
-from flask import Flask, abort, g, jsonify, redirect, render_template, request, session, url_for
+from flask import (
+    Flask,
+    Response,
+    abort,
+    g,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Histogram,
+    generate_latest,
+)
 
 MAX_TASK_LENGTH = 200
 
@@ -14,6 +33,7 @@ def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_mapping(
         APP_VERSION=os.environ.get("APP_VERSION", "dev"),
+        PANEL_URL=os.environ.get("PANEL_URL", "http://127.0.0.1:8000/"),
         GIT_SHA=os.environ.get("GIT_SHA", ""),
         SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
         DATABASE_PATH=os.environ.get("DATABASE_PATH")
@@ -56,8 +76,29 @@ def create_app(test_config=None):
         )
         db.commit()
 
+    registry = CollectorRegistry()
+    requests = Counter(
+        "deployboard_http_requests",
+        "Completed application requests",
+        ["status_class"],
+        registry=registry,
+    )
+    for status_class in ("2xx", "3xx", "4xx", "5xx"):
+        requests.labels(status_class)
+    latency = Histogram(
+        "deployboard_http_duration_seconds",
+        "Application request processing time",
+        buckets=(0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
+        registry=registry,
+    )
+
+    @app.get("/metrics")
+    def metrics():
+        return Response(generate_latest(registry), content_type=CONTENT_TYPE_LATEST)
+
     @app.before_request
     def protect_forms():
+        g.started = perf_counter()
         if request.method == "POST":
             expected = session.get("csrf_token", "")
             actual = request.form.get("csrf_token", "")
@@ -66,6 +107,9 @@ def create_app(test_config=None):
 
     @app.after_request
     def security_headers(response):
+        if request.endpoint not in {"metrics", "health"}:
+            requests.labels(f"{response.status_code // 100}xx").inc()
+            latency.observe(perf_counter() - g.started)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Content-Security-Policy"] = (
@@ -104,6 +148,11 @@ def create_app(test_config=None):
 
     @app.get("/health")
     def health():
+        try:
+            get_db().execute("SELECT id FROM tasks LIMIT 1").fetchone()
+        except sqlite3.Error:
+            app.logger.exception("SQLite readiness check failed")
+            return jsonify(status="unavailable"), 503
         return jsonify(status="ok")
 
     @app.get("/version")

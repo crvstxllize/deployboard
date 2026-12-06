@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+scrape_configs:
+  - job_name: deployboard
+    static_configs:
+      - targets: ["web:5000"]
+  - job_name: deployboard-health
+    metrics_path: /probe
+    params:
+      module: [deployboard_health]
+    static_configs:
+      - targets: ["http://web:5000/health"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

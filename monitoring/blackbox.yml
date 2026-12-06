@@ -1,0 +1,9 @@
+modules:
+  deployboard_health:
+    prober: http
+    timeout: 3s
+    http:
+      valid_status_codes: [200]
+      follow_redirects: false
+      fail_if_body_not_matches_regexp:
+        - '^\s*\{\s*"status"\s*:\s*"ok"\s*\}\s*$'

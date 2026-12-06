@@ -1,4 +1,4 @@
-name: Flask CI-CD
+name: DeployBoard Flask CI-CD
 
 on:
   push:
@@ -44,8 +44,8 @@ jobs:
       - name: Upload ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: devops-task-manager
-          path: dist/devops-task-manager.zip
+          name: deployboard
+          path: dist/deployboard.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -66,12 +66,12 @@ jobs:
       - name: Download tested ZIP artifact
         uses: actions/download-artifact@v4
         with:
-          name: devops-task-manager
+          name: deployboard
           path: dist
 
       - name: Deploy to Test - unpack ZIP and install clean runtime
         run: >-
-          python scripts/deploy_test.py prepare dist/devops-task-manager.zip
+          python scripts/deploy_test.py prepare dist/deployboard.zip
           --directory "${{ runner.temp }}/devops-test"
 
       - name: Healthcheck - start Flask, wait, verify HTTP CRUD and stop

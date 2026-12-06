@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: DeployBoard
+    type: file
+    options:
+      path: /opt/dashboards

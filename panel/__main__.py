@@ -6,6 +6,7 @@ import json
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from . import deploy
 from .service import Service
@@ -29,7 +30,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.headers.get("Host") != ADDRESS:
+        if self.headers.get("Host") != self.server.public_address:
             return self.send_error(403)
         files = {
             "/": (UI / "index.html", "text/html; charset=utf-8"),
@@ -44,11 +45,14 @@ class Handler(BaseHTTPRequestHandler):
         }
         if self.path in files:
             file, mime = files[self.path]
-            return self.reply(file.read_bytes(), mime)
+            content = file.read_bytes()
+            if self.path == "/" and self.server.preview:
+                content = content.replace(b"http://127.0.0.1:5000/", b"http://127.0.0.1:5001/")
+            return self.reply(content, mime)
         service = self.server.service
         if self.path == "/api/state":
             try:
-                app = deploy.application()
+                app = deploy.application(self.server.app_url)
             except (OSError, ValueError, RuntimeError):
                 app = None
             return self.reply(
@@ -57,6 +61,7 @@ class Handler(BaseHTTPRequestHandler):
                     "ci": service.ci,
                     "runs": service.history(),
                     "manual_sha": service.manual_sha,
+                    "preview": self.server.preview,
                 }
             )
         if match := re.fullmatch(r"/api/runs/(\d+)/log", self.path):
@@ -67,7 +72,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/api/deploy":
             return self.send_error(404)
         if (
-            self.headers.get("Host") != ADDRESS
+            self.server.preview
+            or self.headers.get("Host") != ADDRESS
             or self.headers.get("Origin") != "http://" + ADDRESS
             or self.headers.get("X-Panel-Action") != "deploy"
         ):
@@ -87,18 +93,33 @@ def main():
         help="Проверенный исторический коммит main для ручной демонстрации",
     )
     parser.add_argument("--poll-seconds", type=int, default=240)
+    parser.add_argument("--preview", action="store_true", help="Изолированная панель Compose")
     args = parser.parse_args()
+    if args.preview:
+        with TemporaryDirectory(prefix="deployboard-preview-") as state:
+            serve(Path(state), args)
+        return
     if args.poll_seconds < 30:
         parser.error("Интервал опроса должен быть не меньше 30 секунд")
     state = deploy.ROOT / "instance" / "deployment"
     state.mkdir(parents=True, exist_ok=True)
     with (state / "worker.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        with ThreadingHTTPServer(("127.0.0.1", 8000), Handler) as server:
-            server.service = Service(state, args.manual_sha, args.poll_seconds)
+        serve(state, args)
+
+
+def serve(state, args):
+    with ThreadingHTTPServer(("0.0.0.0" if args.preview else "127.0.0.1", 8000), Handler) as server:
+        server.public_address = "127.0.0.1:8001" if args.preview else ADDRESS
+        server.app_url = "http://web:5000" if args.preview else deploy.APP
+        server.preview = args.preview
+        server.service = Service(state, args.manual_sha, args.poll_seconds)
+        if args.preview:
+            server.service.ci = {"message": "Тестовое окружение"}
+        else:
             server.service.start()
-            print("Панель готова · http://" + ADDRESS, flush=True)
-            server.serve_forever()
+        print("Панель готова · http://" + server.public_address, flush=True)
+        server.serve_forever()
 
 
 if __name__ == "__main__":

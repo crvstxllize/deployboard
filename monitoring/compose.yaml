@@ -1,0 +1,42 @@
+services:
+  web:
+    environment:
+      PANEL_URL: http://127.0.0.1:8001/
+  panel:
+    build:
+      context: .
+      dockerfile: monitoring/Panel.Dockerfile
+    ports: ["127.0.0.1:8001:8000"]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    ports: ["127.0.0.1:9091:9090"]
+  blackbox:
+    image: prom/blackbox-exporter:v0.26.0
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+  loki:
+    image: grafana/loki:3.5.3
+    ports: ["127.0.0.1:3101:3100"]
+    volumes:
+      - ./monitoring/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki:/loki
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_VIEWERS_CAN_EDIT: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/dashboards:/opt/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports: ["127.0.0.1:3001:3000"]
+volumes:
+  prometheus:
+  grafana:
+  loki:
