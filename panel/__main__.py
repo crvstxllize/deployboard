@@ -20,7 +20,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        cache = "public, max-age=86400" if mime == "image/x-icon" else "no-store"
+        self.send_header("Cache-Control", cache)
         self.send_header(
             "Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"
         )
@@ -32,6 +33,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         files = {
             "/": (UI / "index.html", "text/html; charset=utf-8"),
+            "/deploy-mark.ico": (UI / "favicon.ico", "image/x-icon"),
+            "/favicon.ico": (UI / "favicon.ico", "image/x-icon"),
             "/deploy-icon.png": (UI / "deploy-icon.png", "image/png"),
             "/deploy-mark.svg": (UI / "deploy-mark.svg", "image/svg+xml"),
             "/theme.js": (deploy.ROOT / "static/theme.js", "application/javascript"),

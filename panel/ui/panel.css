@@ -2,7 +2,7 @@ body {display:block;height:auto}
 main.frame {padding-block:28px}
 .hero,.checks,.columns section {background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px}
 .hero {display:flex;gap:20px;align-items:center;justify-content:space-between;background:linear-gradient(112deg,var(--hero-left),var(--hero-center),var(--hero-right))}
-.hero h1 {font-size:clamp(22px,3vw,36px);line-height:1.14;letter-spacing:-.04em}
+.hero h1 {font-weight:600;font-size:clamp(22px,3vw,36px);line-height:1.14;letter-spacing:-.04em}
 .hero {padding:20px clamp(17px,2vw,28px)}
 .hero p,.checks p {margin:8px 0;color:var(--muted)}
 code {color:var(--percent);overflow-wrap:anywhere}
@@ -12,9 +12,24 @@ code {color:var(--percent);overflow-wrap:anywhere}
 .columns {display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,2fr);gap:16px}
 h2 {font-size:20px;margin:0 0 10px}
 .run {background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 12px}
-#runs {max-height:450px;overflow:auto}.run {width:100%;text-align:left;display:grid;gap:5px;margin-bottom:6px}
+#runs {max-height:330px;overflow-y:auto;overscroll-behavior-y:contain}.run {width:100%;text-align:left;display:grid;gap:5px;margin-bottom:6px}
 .run[aria-pressed=true] {border-color:var(--percent)}
 .run small,#checks {color:var(--muted)}
 #log {background:var(--field);padding:14px;border-radius:10px;height:330px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 #notice:not(:empty) {padding:10px 0}
 @media(max-width:760px){.hero {align-items:flex-start;flex-direction:column}.columns {grid-template-columns:1fr}}
+
+@media (prefers-reduced-motion: no-preference) {
+  html :is(.masthead, .hero, .checks, .columns > section) {
+    animation: panel-slide-in 880ms cubic-bezier(.4,0,.22,1) var(--entry-delay,0ms) backwards;
+  }
+  .hero {--entry-delay:110ms}
+  .checks {--entry-delay:210ms}
+  .columns > section:first-child {--entry-delay:330ms}
+  .columns > section:last-child {--entry-delay:450ms}
+
+  @keyframes panel-slide-in {
+    from {opacity:0;transform:translateX(-20px)}
+    to {opacity:1;transform:translateX(0)}
+  }
+}
