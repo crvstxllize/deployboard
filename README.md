@@ -163,3 +163,18 @@ open http://127.0.0.1:3001/d/deployboard/deployboard http://127.0.0.1:3001/explo
 сборки и развёртывания из `instance/demo-deployment.log` за последние 15 минут.
 Для вывода Docker BuildKit время привязано к началу соответствующего этапа.
 Добавьте `|= "Build requires"`, чтобы найти строку намеренной ошибки.
+
+### CPU и RAM в Grafana
+
+Две панели показывают ресурсы **процесса Flask** в Linux-контейнере `web`.
+CPU рассчитывается за минуту. 100% соответствует полной загрузке одного
+логического ядра. RAM — резидентная память RSS в МиБ.
+
+```promql
+100 * rate(process_cpu_seconds_total{job="deployboard"}[1m])
+process_resident_memory_bytes{job="deployboard"} / 1048576
+```
+
+Для показа откройте последние 5 минут в Grafana, запустите `python3 scripts/demo_traffic.py`
+и дождитесь следующего сбора Prometheus. На Mac с занятым портом 5000 стенд
+демонстрации доступен на 5001/8001, Grafana — на 3001.

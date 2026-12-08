@@ -1,4 +1,5 @@
 import sqlite3
+import sys
 
 import pytest
 
@@ -146,4 +147,17 @@ def test_metrics_count_real_requests(client):
     assert 'deployboard_http_requests_total{status_class="2xx"} 1.0' in metrics
     assert 'deployboard_http_requests_total{status_class="4xx"} 1.0' in metrics
     assert "deployboard_http_duration_seconds_count 2.0" in metrics
-    assert client.get("/metrics").text == metrics
+    again = client.get("/metrics").text
+    assert [line for line in again.splitlines() if line.startswith("deployboard_")] == [
+        line for line in metrics.splitlines() if line.startswith("deployboard_")
+    ]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="ProcessCollector requires /proc")
+def test_metrics_include_process_resources(client):
+    metrics = client.get("/metrics").text
+    assert "process_cpu_seconds_total " in metrics
+    rss = next(
+        line for line in metrics.splitlines() if line.startswith("process_resident_memory_bytes ")
+    )
+    assert float(rss.split()[1]) > 0
