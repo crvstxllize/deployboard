@@ -23,6 +23,7 @@ from prometheus_client import (
     CollectorRegistry,
     Counter,
     Histogram,
+    ProcessCollector,
     generate_latest,
 )
 
@@ -77,6 +78,7 @@ def create_app(test_config=None):
         db.commit()
 
     registry = CollectorRegistry()
+    ProcessCollector(registry=registry)
     requests = Counter(
         "deployboard_http_requests",
         "Completed application requests",

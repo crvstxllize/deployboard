@@ -141,6 +141,76 @@
         "overrides": []
       },
       "description": "Частота ответов 4xx и 5xx за минуту, по классам."
+    },
+    {
+      "id": 5,
+      "title": "CPU процесса Flask (% одного ядра)",
+      "description": "Скорость роста CPU-секунд процесса за минуту × 100. 100% соответствует одному полностью занятому логическому ядру.",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * rate(process_cpu_seconds_total{job=\"deployboard\"}[1m])",
+          "datasource": {
+            "uid": "prometheus",
+            "type": "prometheus"
+          },
+          "legendFormat": "Flask"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "RAM процесса Flask (RSS, МиБ)",
+      "description": "Резидентная память процесса, поделённая на 2²⁰. Единица — МиБ.",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"deployboard\"} / 1048576",
+          "datasource": {
+            "uid": "prometheus",
+            "type": "prometheus"
+          },
+          "legendFormat": "Flask"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: МиБ",
+          "min": 0,
+          "decimals": 2
+        },
+        "overrides": []
+      }
     }
   ]
 }
